@@ -1,0 +1,50 @@
+# Render Blueprint for the GymFlow API.  Dashboard -> New -> Blueprint -> pick your GitHub repo.
+# Region cannot be changed after creation. Pick the one closest to your members and to your MongoDB Atlas cluster.
+services:
+  - type: web
+    name: gymflow-api
+    runtime: node
+    region: singapore
+    rootDir: server
+    plan: free # switch to a paid instance for an always-on server and working SMTP (see DEPLOY.md)
+    # --include=dev: TypeScript and the type packages are devDependencies and are needed to build,
+    # even though NODE_ENV=production tells npm to skip them by default.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+
+      # ---- You will be prompted for these on first deploy ----
+      - key: MONGO_URI # MongoDB Atlas connection string, ending in /gymflow
+        sync: false
+      - key: CLIENT_URL # your Vercel URL (used for CORS and links in emails). Update after the first Vercel deploy.
+        sync: false
+      - key: RESEND_API_KEY # leave empty to only log emails to the Render logs (testing only)
+        sync: false
+      - key: MAIL_FROM # e.g. GymFlow <no-reply@yourdomain.com> on a domain verified in Resend
+        sync: false
+
+      # ---- Generated once by Render ----
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+
+      # ---- Sensible defaults ----
+      # Requests come Vercel -> Render, so the real client IP is two proxy hops away. Verify after deploy (DEPLOY.md, step 7).
+      - key: TRUST_PROXY
+        value: "2"
+      # The browser talks only to your Vercel domain (Vercel proxies /api to Render), so cookies are first-party.
+      - key: COOKIE_SAMESITE
+        value: lax
+      - key: TIMEZONE
+        value: Asia/Kolkata
+      - key: REQUIRE_EMAIL_VERIFICATION
+        value: "false" # turn on only after you have confirmed emails really arrive
+      - key: ENABLE_JOBS
+        value: "true"
